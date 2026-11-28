@@ -589,11 +589,13 @@
       const obligatoria = oblTema[t] ? oblTema[t][0] / oblTema[t][1] >= 0.5 : false;
       const idx6 = exs.map((e, i) => [e, i]).filter(([e]) => e.anio >= ultAnio - 6 && e.anio < ultAnio).map(([, i]) => i);
       const seis = [idx6.filter((i) => pres[t].has(i)).length, idx6.length];
+      const idxU = exs.map((e, i) => [e, i]).filter(([e]) => e.anio === ultAnio).map(([, i]) => i);
+      const ultAn = [idxU.filter((i) => pres[t].has(i)).length, idxU.length];
       // Prueba de tendencia: 2023–2026 frente a 2013–2022 (Fisher exacto)
       const x2 = recientes.filter((i) => pres[t].has(i)).length, n2 = recientes.length;
       const x1 = pres[t].size - x2, n1 = n - n2;
       const p = pres[t].size ? fisher(x2, n2 - x2, x1, n1 - x1) : 1;
-      return { t, b, total, rec, ultima, prevision, pts, importancia, obligatoria, seis, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
+      return { t, b, total, rec, ultima, prevision, pts, importancia, obligatoria, seis, ultAn, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
     }).sort((x, y) => y.total - x.total || y.rec - x.rec);
     // Corrección por comparaciones múltiples entre los temas que han caído alguna vez
     const conDatos = filas.filter((f) => f.x > 0); const qs = bh(conDatos.map((f) => f.p));
@@ -713,9 +715,16 @@
     const filaRk = (f) => { const [nv, c] = nivel(f.prevision); return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><b class="rk-pct">${pct(f.prevision)}</b>${f.importancia == null && f.seis[0] ? `<small title="Salió en ${f.seis[0]} de las ${f.seis[1]} convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1}">antes: ${f.seis[0]} de ${f.seis[1]}</small>` : "<small></small>"}</li>`; };
     const gObl = imp.filter((f) => f.importancia != null && f.obligatoria), gEli = imp.filter((f) => f.importancia != null && !f.obligatoria), gNo = imp.filter((f) => f.importancia == null);
     const grupoRk = (lista, titulo, expl, ic) => lista.length ? `<div class="rk-grupo"><h4>${icono(ic)}${titulo} <small>${expl}</small></h4><ol class="importancia">${lista.map(filaRk).join("")}</ol></div>` : "";
+    // Tipos de ejercicio (comentario de texto, disertación…): no son temas, se muestra si salen siempre
+    const tipos = A.filas.filter((f) => f.b === "competencias" && f.x > 0);
+    const tiposRk = tipos.length ? `<div class="rk-grupo"><h4>${icono("examen")}Tipo de ejercicio <small>la forma de la pregunta, salga el autor o tema que salga</small></h4><ol class="importancia">${tipos.sort((x, y) => y.ultAn[0] / y.ultAn[1] - x.ultAn[0] / x.ultAn[1] || y.x - x.x).map((f) => {
+        const todas = f.ultAn[0] === f.ultAn[1], ninguna = f.ultAn[0] === 0;
+        const [nv, c] = todas && f.x === A.n ? ["Sale siempre", "n5"] : todas ? [`Salió en ${A.ultAnio}`, "n4"] : ninguna ? [`No salió en ${A.ultAnio}`, "n0"] : [`A veces`, "n2"];
+        return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><b class="rk-pct"></b><small>en ${f.x} de ${A.n} convocatorias</small></li>`; }).join("")}</ol></div>` : "";
     const ranking = imp.length ? `<h3 class="grupo">Qué estudiar primero</h3>
         <p class="nota">Probabilidad de que caiga cada tema en 2027, separada según el tipo de pregunta en la que suele salir. Empieza por los de arriba de las preguntas obligatorias: si caen, no te puedes librar. La probabilidad combina lo que ha salido en todos los años (pesa más lo reciente), lo que cayó en la última convocatoria y cómo es el examen de 2027.${A.cfgPrev && A.cfgPrev.ranking ? " " + esc(A.cfgPrev.ranking) : ""}</p>
         ${P27.reparto ? `<p class="rk-reparto">${icono("examen")}<span>${md(P27.reparto).replace(/^<p>|<\/p>$/g, "")}</span></p>` : ""}
+        ${tiposRk}
         ${grupoRk(gObl, "En preguntas obligatorias", "hay que hacerlas sí o sí", "diana")}
         ${grupoRk(gEli, "En preguntas que eliges", "puedes cambiarla por la otra opción", "azar")}
         ${gNo.length ? `<details class="imp-resto"><summary>${icono("sig", "chev")}No salieron en ${A.ultAnio} (${gNo.length} temas)</summary><p class="nota">«Antes» es en cuántas convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1} salió.</p><ol class="importancia">${gNo.map(filaRk).join("")}</ol></details>` : ""}` : "";
