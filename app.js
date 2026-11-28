@@ -704,14 +704,17 @@
     const prev = { alta: [], media: [], baja: [] };
     A.filas.filter((f) => f.prevision != null && f.total > 0).sort((x, y) => y.prevision - x.prevision)
       .forEach((f) => prev[f.prevision >= MODELO.alta ? "alta" : f.prevision >= MODELO.media ? "media" : "baja"].push(f));
-    // Los temas que no salieron el último año van al final, ordenados por su probabilidad
-    const imp = A.filas.filter((f) => f.prevision != null && f.total > 0).sort((x, y) => (y.importancia != null) - (x.importancia != null) || (y.importancia ?? y.prevision) - (x.importancia ?? x.prevision));
+    // Ranking por tipo de pregunta (según dónde salió cada tema el último año, que tiene el formato de 2027)
+    const imp = A.filas.filter((f) => f.prevision != null && f.total > 0).sort((x, y) => y.prevision - x.prevision);
     const nivel = (q) => q >= 0.85 ? ["Casi seguro", "n5"] : q >= 0.7 ? ["Muy probable", "n4"] : q >= 0.5 ? ["Probable", "n3"] : q >= 0.3 ? ["Puede caer", "n2"] : q >= 0.15 ? ["Poco probable", "n1"] : ["Muy poco probable", "n0"];
-    const filaRk = (f) => { const [nv, c] = nivel(f.prevision); return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><small${f.importancia == null && f.seis[0] ? ` title="Salió en ${f.seis[0]} de las ${f.seis[1]} convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1}"` : ""}>${f.importancia == null ? `no salió en ${A.ultAnio}${f.seis[0] ? ` (antes: ${f.seis[0]} de ${f.seis[1]})` : ""}` : f.obligatoria ? "en pregunta obligatoria" : "en pregunta que eliges"}</small></li>`; };
+    const filaRk = (f) => { const [nv, c] = nivel(f.prevision); return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><b class="rk-pct">${pct(f.prevision)}</b>${f.importancia == null && f.seis[0] ? `<small title="Salió en ${f.seis[0]} de las ${f.seis[1]} convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1}">antes: ${f.seis[0]} de ${f.seis[1]}</small>` : "<small></small>"}</li>`; };
+    const gObl = imp.filter((f) => f.importancia != null && f.obligatoria), gEli = imp.filter((f) => f.importancia != null && !f.obligatoria), gNo = imp.filter((f) => f.importancia == null);
+    const grupoRk = (lista, titulo, expl, ic) => lista.length ? `<div class="rk-grupo"><h4>${icono(ic)}${titulo} <small>${expl}</small></h4><ol class="importancia">${lista.map(filaRk).join("")}</ol></div>` : "";
     const ranking = imp.length ? `<h3 class="grupo">Qué estudiar primero</h3>
-        <p class="nota">De más a menos importante. Arriba, lo que es probable que caiga y va en una pregunta obligatoria; abajo, lo que casi no sale o puedes evitar eligiendo la otra opción. La probabilidad combina lo que ha salido en todos los años (pesa más lo reciente), lo que cayó en la última convocatoria y cómo es el examen de 2027.${A.cfgPrev && A.cfgPrev.ranking ? " " + esc(A.cfgPrev.ranking) : ""}</p>
-        <ol class="importancia">${imp.slice(0, 10).map(filaRk).join("")}</ol>
-        ${imp.length > 10 ? `<details class="imp-resto"><summary>${icono("sig", "chev")}Ver el resto del orden (${imp.length - 10} temas)</summary><ol class="importancia" start="11">${imp.slice(10).map(filaRk).join("")}</ol></details>` : ""}` : "";
+        <p class="nota">Probabilidad de que caiga cada tema en 2027, separada según el tipo de pregunta en la que suele salir. Empieza por los de arriba de las preguntas obligatorias: si caen, no te puedes librar. La probabilidad combina lo que ha salido en todos los años (pesa más lo reciente), lo que cayó en la última convocatoria y cómo es el examen de 2027.${A.cfgPrev && A.cfgPrev.ranking ? " " + esc(A.cfgPrev.ranking) : ""}</p>
+        ${grupoRk(gObl, "En preguntas obligatorias", "hay que hacerlas sí o sí", "diana")}
+        ${grupoRk(gEli, "En preguntas que eliges", "puedes cambiarla por la otra opción", "azar")}
+        ${gNo.length ? `<details class="imp-resto"><summary>${icono("sig", "chev")}No salieron en ${A.ultAnio} (${gNo.length} temas)</summary><p class="nota">«Antes» es en cuántas convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1} salió.</p><ol class="importancia">${gNo.map(filaRk).join("")}</ol></details>` : ""}` : "";
     const fijos = (A.cfgPrev && A.cfgPrev.fijos) || {};
     const pctToca = (g) => A.toca[g][0] ? pct(A.toca[g][1] / A.toca[g][0]) : "—";
     const acierto = (g) => A.prueba[g][0] ? `${pct(A.prueba[g][1] / A.prueba[g][0])}` : "—";

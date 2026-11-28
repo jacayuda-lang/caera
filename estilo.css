@@ -765,3 +765,11 @@ details.seccion[open] > summary .sec-res { display: none; }
 .importancia li { grid-template-columns: minmax(9rem, 13rem) 9.5rem minmax(0, 1fr); }
 .importancia li small { white-space: normal; line-height: 1.3; }
 .rk-nivel { justify-self: start; }
+/* Ranking por tipo de pregunta (29/11/2026) */
+.rk-grupo { margin: .2rem 0 1rem; }
+.rk-grupo h4 { display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .5rem; margin: 0 0 .35rem; font-size: 1rem; color: var(--tinta); }
+.rk-grupo h4 .ico { align-self: center; color: var(--mar); }
+.rk-grupo h4 small { font-weight: 400; color: var(--tinta-suave); font-size: .85rem; }
+.importancia li { grid-template-columns: minmax(9rem, 15rem) 9.5rem 3rem minmax(0, 1fr); }
+.rk-pct { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto auto; } .importancia li small { grid-column: 1 / -1; } }
