@@ -584,11 +584,13 @@
       const pts = ptsTema[t] ? ptsTema[t].reduce((x, y) => x + y, 0) / ptsTema[t].length : null;
       const importancia = prevision != null && pts != null ? prevision * pts : null;
       const obligatoria = oblTema[t] ? oblTema[t][0] / oblTema[t][1] >= 0.5 : false;
+      const idx6 = exs.map((e, i) => [e, i]).filter(([e]) => e.anio >= ultAnio - 6 && e.anio < ultAnio).map(([, i]) => i);
+      const seis = [idx6.filter((i) => pres[t].has(i)).length, idx6.length];
       // Prueba de tendencia: 2023–2026 frente a 2013–2022 (Fisher exacto)
       const x2 = recientes.filter((i) => pres[t].has(i)).length, n2 = recientes.length;
       const x1 = pres[t].size - x2, n1 = n - n2;
       const p = pres[t].size ? fisher(x2, n2 - x2, x1, n1 - x1) : 1;
-      return { t, b, total, rec, ultima, prevision, pts, importancia, obligatoria, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
+      return { t, b, total, rec, ultima, prevision, pts, importancia, obligatoria, seis, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
     }).sort((x, y) => y.total - x.total || y.rec - x.rec);
     // Corrección por comparaciones múltiples entre los temas que han caído alguna vez
     const conDatos = filas.filter((f) => f.x > 0); const qs = bh(conDatos.map((f) => f.p));
@@ -704,10 +706,10 @@
       .forEach((f) => prev[f.prevision >= MODELO.alta ? "alta" : f.prevision >= MODELO.media ? "media" : "baja"].push(f));
     // Los temas que no salieron el último año van al final, ordenados por su probabilidad
     const imp = A.filas.filter((f) => f.prevision != null && f.total > 0).sort((x, y) => (y.importancia != null) - (x.importancia != null) || (y.importancia ?? y.prevision) - (x.importancia ?? x.prevision));
-    const nivel = (q) => q >= 0.85 ? ["Casi seguro", "n5"] : q >= 0.7 ? ["Muy probable", "n4"] : q >= 0.5 ? ["Probable", "n3"] : q >= 0.3 ? ["Puede caer", "n2"] : ["Poco probable", "n1"];
-    const filaRk = (f) => { const [nv, c] = nivel(f.prevision); return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><small>${f.importancia == null ? `no salió en ${A.ultAnio}` : f.obligatoria ? "en pregunta obligatoria" : "en pregunta que eliges"}</small></li>`; };
+    const nivel = (q) => q >= 0.85 ? ["Casi seguro", "n5"] : q >= 0.7 ? ["Muy probable", "n4"] : q >= 0.5 ? ["Probable", "n3"] : q >= 0.3 ? ["Puede caer", "n2"] : q >= 0.15 ? ["Poco probable", "n1"] : ["Muy poco probable", "n0"];
+    const filaRk = (f) => { const [nv, c] = nivel(f.prevision); return `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="rk-nivel ${c}">${nv}</span><small${f.importancia == null && f.seis[0] ? ` title="Salió en ${f.seis[0]} de las ${f.seis[1]} convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1}"` : ""}>${f.importancia == null ? `no salió en ${A.ultAnio}${f.seis[0] ? ` (antes: ${f.seis[0]} de ${f.seis[1]})` : ""}` : f.obligatoria ? "en pregunta obligatoria" : "en pregunta que eliges"}</small></li>`; };
     const ranking = imp.length ? `<h3 class="grupo">Qué estudiar primero</h3>
-        <p class="nota">De más a menos importante. Arriba, lo que es probable que caiga y va en una pregunta obligatoria; abajo, lo que casi no sale o puedes evitar eligiendo la otra opción.</p>
+        <p class="nota">De más a menos importante. Arriba, lo que es probable que caiga y va en una pregunta obligatoria; abajo, lo que casi no sale o puedes evitar eligiendo la otra opción. La probabilidad combina lo que ha salido en todos los años (pesa más lo reciente), lo que cayó en la última convocatoria y cómo es el examen de 2027.${A.cfgPrev && A.cfgPrev.ranking ? " " + esc(A.cfgPrev.ranking) : ""}</p>
         <ol class="importancia">${imp.slice(0, 10).map(filaRk).join("")}</ol>
         ${imp.length > 10 ? `<details class="imp-resto"><summary>${icono("sig", "chev")}Ver el resto del orden (${imp.length - 10} temas)</summary><ol class="importancia" start="11">${imp.slice(10).map(filaRk).join("")}</ol></details>` : ""}` : "";
     const fijos = (A.cfgPrev && A.cfgPrev.fijos) || {};

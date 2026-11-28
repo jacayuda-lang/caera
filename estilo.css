@@ -761,3 +761,7 @@ details.seccion[open] > summary .sec-res { display: none; }
 .rk-nivel.n1 { background: var(--linea-suave); color: var(--tinta-suave); }
 .imp-resto > summary { display: flex; align-items: center; gap: .35rem; color: var(--mar); font-size: .9rem; margin: 0 0 .4rem; }
 @media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto; } .importancia li small { grid-column: 1 / -1; display: block; } }
+.rk-nivel.n0 { background: transparent; color: var(--tinta-suave); border: 1px solid var(--linea); font-weight: 600; }
+.importancia li { grid-template-columns: minmax(9rem, 13rem) 9.5rem minmax(0, 1fr); }
+.importancia li small { white-space: normal; line-height: 1.3; }
+.rk-nivel { justify-self: start; }
