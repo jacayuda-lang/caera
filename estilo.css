@@ -751,3 +751,13 @@ details.seccion[open] > summary .sec-res { display: none; }
 .importancia b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .importancia small { color: var(--tinta-suave); white-space: nowrap; }
 @media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto; } .importancia .imp-barra, .importancia small { display: none; } }
+/* Ranking sin cifras (29/11/2026) */
+.importancia li { grid-template-columns: minmax(10rem, 16rem) auto 1fr; }
+.rk-nivel { font-size: .8rem; font-weight: 700; padding: .05rem .55rem; border-radius: 999px; white-space: nowrap; justify-self: start; }
+.rk-nivel.n5 { background: var(--pimenton); color: #fff; }
+.rk-nivel.n4 { background: #E9A23B; color: #2a1a00; }
+.rk-nivel.n3 { background: var(--limon); color: var(--tinta); }
+.rk-nivel.n2 { background: var(--limon-suave); color: var(--tinta); }
+.rk-nivel.n1 { background: var(--linea-suave); color: var(--tinta-suave); }
+.imp-resto > summary { display: flex; align-items: center; gap: .35rem; color: var(--mar); font-size: .9rem; margin: 0 0 .4rem; }
+@media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto; } .importancia li small { grid-column: 1 / -1; display: block; } }
