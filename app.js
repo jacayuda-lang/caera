@@ -508,6 +508,9 @@
       for (const t of temas) out[t] = Math.min(0.97, out[t] * fct);
     }
     if (est && est.peso) { const e = preverEstructura(exs, est.temaBloque, temas, k, objetivo); for (const t of temas) out[t] = (1 - est.peso) * out[t] + est.peso * e[t]; }
+    // Frecuencia de los últimos 6 años (solo en las asignaturas en las que la prueba a ciegas dice que ayuda)
+    if (est && est.v6) { const idx = []; for (let i = 0; i < k; i++) if (posicion(exs[i]) >= objetivo - 6) idx.push(i);
+      for (const t of temas) { let c = 0; for (const i of idx) if (pres[i].has(t)) c++; out[t] = (1 - est.v6) * out[t] + est.v6 * (c + 0.5) / (idx.length + 1); } }
     return out;
   }
 
@@ -548,7 +551,7 @@
     const presPorExamen = exs.map((e, i) => new Set(temas.filter(([t]) => pres[t].has(i)).map(([t]) => t)));
     const fuera = (ASIG[a].pau2027 || {}).fuera || {};
     const cfgPrev = (ASIG[a].pau2027 || {}).prevision || {};
-    const est = { peso: cfgPrev.estructura || 0, temaBloque };
+    const est = { peso: cfgPrev.estructura || 0, v6: cfgPrev.ventana6 || 0, temaBloque };
     const prev2027 = preverCon(exs, presPorExamen, contenidos.filter((t) => !fuera[t]), n, 2027, est);
     // Temas que la documentación oficial de 2027 da por fijos (por ejemplo, la pregunta de modelización)
     for (const [t, v] of Object.entries(cfgPrev.fijos || {})) if (t in prev2027) prev2027[t] = Math.max(prev2027[t], v.p || 0.95);
@@ -712,6 +715,7 @@
     const grupoRk = (lista, titulo, expl, ic) => lista.length ? `<div class="rk-grupo"><h4>${icono(ic)}${titulo} <small>${expl}</small></h4><ol class="importancia">${lista.map(filaRk).join("")}</ol></div>` : "";
     const ranking = imp.length ? `<h3 class="grupo">Qué estudiar primero</h3>
         <p class="nota">Probabilidad de que caiga cada tema en 2027, separada según el tipo de pregunta en la que suele salir. Empieza por los de arriba de las preguntas obligatorias: si caen, no te puedes librar. La probabilidad combina lo que ha salido en todos los años (pesa más lo reciente), lo que cayó en la última convocatoria y cómo es el examen de 2027.${A.cfgPrev && A.cfgPrev.ranking ? " " + esc(A.cfgPrev.ranking) : ""}</p>
+        ${P27.reparto ? `<p class="rk-reparto">${icono("examen")}<span>${md(P27.reparto).replace(/^<p>|<\/p>$/g, "")}</span></p>` : ""}
         ${grupoRk(gObl, "En preguntas obligatorias", "hay que hacerlas sí o sí", "diana")}
         ${grupoRk(gEli, "En preguntas que eliges", "puedes cambiarla por la otra opción", "azar")}
         ${gNo.length ? `<details class="imp-resto"><summary>${icono("sig", "chev")}No salieron en ${A.ultAnio} (${gNo.length} temas)</summary><p class="nota">«Antes» es en cuántas convocatorias de ${A.ultAnio - 6} a ${A.ultAnio - 1} salió.</p><ol class="importancia">${gNo.map(filaRk).join("")}</ol></details>` : ""}` : "";
@@ -800,7 +804,7 @@
         ${P27.estructura ? `<div class="examen-2027"><h3>Cómo será el examen de 2027</h3><p>${esc(P27.estructura)}</p><p class="nota"><a href="${esc(P27.fuente)}" target="_blank" rel="noopener">Documento oficial de la UMU</a> (coordinación de septiembre de 2026).</p></div>` : ""}
         ${ranking}
         <h3 class="grupo">Probabilidad de cada tema</h3>
-        <p class="nota">Probabilidad de que cada tema aparezca en el examen de junio de 2027. Cuenta más lo reciente (un examen pesa la mitad cada año y medio), el modelo nuevo de 2025–2026 pesa el doble y se tiene en cuenta si el tema cayó en la última convocatoria.${A.cfgPrev && A.cfgPrev.estructura ? " Además se tiene en cuenta la estructura del examen: cuántas preguntas trae de cada bloque y qué temas suelen llevar esas preguntas." : ""} Es una orientación estadística, no una predicción segura.${hayCompetencias ? " Aquí solo entran los contenidos: el tipo de pregunta (comentario, desarrollo, definiciones…) se ve en la lista de arriba." : ""}</p>
+        <p class="nota">Probabilidad de que cada tema aparezca en el examen de junio de 2027. Cuenta más lo reciente (un examen pesa la mitad cada año y medio), el modelo nuevo de 2025–2026 pesa el doble y se tiene en cuenta si el tema cayó en la última convocatoria.${A.cfgPrev && A.cfgPrev.estructura ? " Además se tiene en cuenta la estructura del examen: cuántas preguntas trae de cada bloque y qué temas suelen llevar esas preguntas." : ""}${A.cfgPrev && A.cfgPrev.ventana6 ? " En esta asignatura también suma lo que ha salido en los últimos 6 años, porque la prueba con exámenes pasados dice que así acierta más." : ""} Es una orientación estadística, no una predicción segura.${hayCompetencias ? " Aquí solo entran los contenidos: el tipo de pregunta (comentario, desarrollo, definiciones…) se ve en la lista de arriba." : ""}</p>
         <div class="prevision">
           ${[["alta", "Probabilidad alta"], ["media", "Probabilidad media"], ["baja", "Probabilidad baja"]].map(([k, et]) => `
             <div class="prev-col prev-${k}"><h3>${et}</h3><ol>${prev[k].map((f) => `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span>${pct(f.prevision)}</span>${fijos[f.t] ? `<em>${esc(fijos[f.t].motivo)}</em>` : ""}${P27.aviso[f.t] ? `<em>${esc(P27.aviso[f.t])}</em>` : ""}</li>`).join("") || "<li>Ninguno</li>"}</ol></div>`).join("")}

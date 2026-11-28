@@ -773,3 +773,5 @@ details.seccion[open] > summary .sec-res { display: none; }
 .importancia li { grid-template-columns: minmax(9rem, 15rem) 9.5rem 3rem minmax(0, 1fr); }
 .rk-pct { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto auto; } .importancia li small { grid-column: 1 / -1; } }
+.rk-reparto { display: flex; gap: .5rem; align-items: flex-start; margin: .2rem 0 .9rem; padding: .55rem .8rem; background: #F2F6FA; border-left: 3px solid var(--mar); border-radius: 0 var(--radio) var(--radio) 0; }
+.rk-reparto .ico { flex: none; margin-top: .2rem; color: var(--mar); }
