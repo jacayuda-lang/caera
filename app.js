@@ -470,7 +470,23 @@
      - memoria: el 20 % de la nota es la probabilidad de la asignatura de repetir (si cayó en la última convocatoria) o de entrar (si no cayó). */
   const MODELO = { vidaMedia: 1.5, bonusNuevo: 2, memoria: 0.2, alta: 0.75, media: 0.45 };
   const posicion = (e) => e.anio + (e.tipo === "ordinaria" ? 0 : 0.5);
-  function preverCon(exs, pres, temas, k, objetivo) {
+  /* Corrección por estructura (probada a ciegas en Matemáticas II, 2020–2026): el examen trae tantas preguntas
+     de cada bloque como la convocatoria anterior; qué tema lleva cada pregunta se estima con las preguntas pasadas
+     de ese bloque (vida media 1,5 años). Se mezcla con la fórmula general según pau2027.prevision.estructura. */
+  function preverEstructura(exs, temaBloque, temas, k, objetivo) {
+    const m = {}; for (const ej of exs[k - 1].ejercicios) m[ej.bloque] = (m[ej.bloque] || 0) + 1;
+    const num = {}, den = {};
+    for (let i = 0; i < k; i++) {
+      const w = Math.pow(0.5, (objetivo - posicion(exs[i])) / 1.5);
+      for (const ej of exs[i].ejercicios) { den[ej.bloque] = (den[ej.bloque] || 0) + w; for (const t of new Set(ej.temas || [])) num[t] = (num[t] || 0) + w; }
+    }
+    const out = {};
+    for (const t of temas) { const b = temaBloque[t]; const q = den[b] ? Math.min(0.97, ((num[t] || 0) + 0.05) / (den[b] + 0.5)) : 0.05; out[t] = m[b] ? 1 - Math.pow(1 - q, m[b]) : 0.03; }
+    return out;
+  }
+  function frecuenciaSimple(pres, temas, k) { const out = {}; for (const t of temas) { let s = 0; for (let i = 0; i < k; i++) if (pres[i].has(t)) s++; out[t] = (s + 0.5) / (k + 1); } return out; }
+
+  function preverCon(exs, pres, temas, k, objetivo, est) {
     // usa las convocatorias 0..k-1; objetivo = posición temporal a predecir
     let W = 0; const w = [];
     for (let i = 0; i < k; i++) { let wi = Math.pow(0.5, (objetivo - posicion(exs[i])) / MODELO.vidaMedia); if (exs[i].anio >= 2025) wi *= MODELO.bonusNuevo; w.push(wi); W += wi; }
@@ -491,6 +507,7 @@
       const S = Object.values(out).reduce((x, y) => x + y, 0); const fct = esperado / S;
       for (const t of temas) out[t] = Math.min(0.97, out[t] * fct);
     }
+    if (est && est.peso) { const e = preverEstructura(exs, est.temaBloque, temas, k, objetivo); for (const t of temas) out[t] = (1 - est.peso) * out[t] + est.peso * e[t]; }
     return out;
   }
 
@@ -530,24 +547,47 @@
     const contenidos = temas.filter(([, b]) => b !== "competencias").map(([t]) => t);
     const presPorExamen = exs.map((e, i) => new Set(temas.filter(([t]) => pres[t].has(i)).map(([t]) => t)));
     const fuera = (ASIG[a].pau2027 || {}).fuera || {};
-    const prev2027 = preverCon(exs, presPorExamen, contenidos.filter((t) => !fuera[t]), n, 2027);
-    const prueba = { alta: [0, 0], media: [0, 0], baja: [0, 0], examenes: 0 };
-    for (let k = 1; k < n; k++) {
-      if (exs[k].anio < 2021) continue;
+    const cfgPrev = (ASIG[a].pau2027 || {}).prevision || {};
+    const est = { peso: cfgPrev.estructura || 0, temaBloque };
+    const prev2027 = preverCon(exs, presPorExamen, contenidos.filter((t) => !fuera[t]), n, 2027, est);
+    // Temas que la documentación oficial de 2027 da por fijos (por ejemplo, la pregunta de modelización)
+    for (const [t, v] of Object.entries(cfgPrev.fijos || {})) if (t in prev2027) prev2027[t] = Math.max(prev2027[t], v.p || 0.95);
+    // Prueba a ciegas: cada convocatoria de 2020 a 2026 se predice solo con las anteriores
+    const prueba = { alta: [0, 0], media: [0, 0], baja: [0, 0], examenes: 0, top: [0, 0], topBase: [0, 0], desde: 2020 };
+    for (let k = 4; k < n; k++) {
+      if (exs[k].anio < prueba.desde) continue;
       prueba.examenes++;
-      const p = preverCon(exs, presPorExamen, contenidos, k, posicion(exs[k]));
+      const p = preverCon(exs, presPorExamen, contenidos, k, posicion(exs[k]), est);
+      const pb = frecuenciaSimple(presPorExamen, contenidos, k);
       for (const t of contenidos) { const g = p[t] >= MODELO.alta ? "alta" : p[t] >= MODELO.media ? "media" : "baja"; prueba[g][0]++; if (presPorExamen[k].has(t)) prueba[g][1]++; }
+      // de los temas que la fórmula pone arriba (tantos como temas trajo el examen), cuántos cayeron
+      const m = contenidos.filter((t) => presPorExamen[k].has(t)).length;
+      const arriba = (q) => contenidos.slice().sort((x, y) => q[y] - q[x]).slice(0, m).filter((t) => presPorExamen[k].has(t)).length;
+      prueba.top[0] += arriba(p); prueba.topBase[0] += arriba(pb); prueba.top[1] += m; prueba.topBase[1] += m;
     }
+    // ¿Existe el «le toca»? Probabilidad de caer según el tiempo que lleva sin salir
+    const toca = { anterior: [0, 0], uno: [0, 0], dos: [0, 0], tres: [0, 0] };
+    for (let k = 6; k < n; k++) for (const t of contenidos) {
+      let h = 99; for (let i = 0; i < k; i++) if (presPorExamen[i].has(t)) h = posicion(exs[k]) - posicion(exs[i]);
+      const g = h <= 0.5 ? "anterior" : h <= 1 ? "uno" : h <= 2 ? "dos" : "tres"; toca[g][0]++; if (presPorExamen[k].has(t)) toca[g][1]++;
+    }
+    // Importancia: puntos que suele valer el tema cuando cae (exámenes del formato actual; las preguntas optativas cuentan la mitad)
+    const ultAnio = exs[n - 1].anio, ptsTema = {};
+    exs.forEach((e) => { if (e.anio < ultAnio - 1) return; const acc = {};
+      for (const ej of e.ejercicios) { const ts = (ej.temas || []).filter((t) => temaBloque[t]); for (const t of ts) acc[t] = (acc[t] || 0) + (+ej.puntos || 1) * (ej.obligatorio ? 1 : 0.5); }
+      for (const [t, v] of Object.entries(acc)) (ptsTema[t] = ptsTema[t] || []).push(v); });
     const filas = temas.map(([t, b]) => {
       const total = pres[t].size / n;
       const rec = recientes.filter((i) => pres[t].has(i)).length / Math.max(1, recientes.length);
       const ultima = pres[t].size ? exs[Math.max(...pres[t])] : null;
       const prevision = prev2027[t] ?? null;
+      const pts = ptsTema[t] ? ptsTema[t].reduce((x, y) => x + y, 0) / ptsTema[t].length : null;
+      const importancia = prevision != null && pts != null ? prevision * pts : null;
       // Prueba de tendencia: 2023–2026 frente a 2013–2022 (Fisher exacto)
       const x2 = recientes.filter((i) => pres[t].has(i)).length, n2 = recientes.length;
       const x1 = pres[t].size - x2, n1 = n - n2;
       const p = pres[t].size ? fisher(x2, n2 - x2, x1, n1 - x1) : 1;
-      return { t, b, total, rec, ultima, prevision, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
+      return { t, b, total, rec, ultima, prevision, pts, importancia, x: pres[t].size, ic: wilson(pres[t].size, n), x1, n1, x2, n2, p, dir: x2 / n2 > x1 / n1 ? "sube" : "baja" };
     }).sort((x, y) => y.total - x.total || y.rec - x.rec);
     // Corrección por comparaciones múltiples entre los temas que han caído alguna vez
     const conDatos = filas.filter((f) => f.x > 0); const qs = bh(conDatos.map((f) => f.p));
@@ -576,7 +616,7 @@
     // Memoria: si cae en una convocatoria, ¿cae en la siguiente?
     let cayo = 0, repite = 0, ocupadas = 0;
     for (const [t] of temas) { ocupadas += pres[t].size; for (let k = 0; k < n - 1; k++) if (pres[t].has(k)) { cayo++; if (pres[t].has(k + 1)) repite++; } }
-    return { exs, n, bloques, peso, reparto, filas, prueba, junioJulio, parejas, recientes: recientes.length, repite: cayo ? repite / cayo : 0, base: ocupadas / (n * temas.length) };
+    return { exs, n, bloques, peso, reparto, filas, prueba, toca, junioJulio, ultAnio, cfgPrev, parejas, recientes: recientes.length, repite: cayo ? repite / cayo : 0, base: ocupadas / (n * temas.length) };
   }
 
   // Esfera del reparto: anillo interior = bloques, anillo exterior = temas de cada bloque
@@ -661,6 +701,9 @@
     const prev = { alta: [], media: [], baja: [] };
     A.filas.filter((f) => f.prevision != null && f.total > 0).sort((x, y) => y.prevision - x.prevision)
       .forEach((f) => prev[f.prevision >= MODELO.alta ? "alta" : f.prevision >= MODELO.media ? "media" : "baja"].push(f));
+    const imp = A.filas.filter((f) => f.importancia != null && f.total > 0).sort((x, y) => y.importancia - x.importancia).slice(0, 10);
+    const fijos = (A.cfgPrev && A.cfgPrev.fijos) || {};
+    const pctToca = (g) => A.toca[g][0] ? pct(A.toca[g][1] / A.toca[g][0]) : "—";
     const acierto = (g) => A.prueba[g][0] ? `${pct(A.prueba[g][1] / A.prueba[g][0])}` : "—";
     const cambios = (dir, fuerza) => A.filas.filter((f) => f.tendencia === `${dir}-${fuerza}`).sort((x, y) => x.p - y.p);
     const lista = (fs) => fs.map((f) => `«${esc(nombreTema(a, f.t))}» (${f.x1}/${f.n1} → ${f.x2}/${f.n2})`).join(", ");
@@ -724,6 +767,15 @@
         <p class="lectura">${A.repite - A.base >= 0.15
           ? "Que un tema haya caído en la última convocatoria <strong>no</strong> lo descarta: en esta asignatura lo que cae tiende a repetirse. Descartar un tema «porque ya salió» es mala estrategia."
           : "La diferencia es pequeña: aquí haber caído hace poco apenas cambia las opciones de que vuelva a caer."}</p>
+        <h3 class="grupo">¿Existe el «le toca»?</h3>
+        <div class="memoria toca">
+          <div><b>${pctToca("anterior")}</b><span>cae si salió en la convocatoria anterior</span></div>
+          <div><b>${pctToca("dos")}</b><span>si lleva unos 2 años sin salir</span></div>
+          <div><b>${pctToca("tres")}</b><span>si lleva 3 años o más sin salir</span></div>
+        </div>
+        <p class="lectura">${A.toca.tres[0] && A.toca.anterior[0] && A.toca.tres[1] / A.toca.tres[0] < A.toca.anterior[1] / A.toca.anterior[0] - 0.15
+          ? "No: lo que lleva tiempo sin salir tiene <strong>menos</strong> opciones, no más. Un tema que desaparece del examen suele seguir sin salir; no lo dejes para el final pensando que «le toca»."
+          : "Aquí no se ve un efecto claro del tiempo que lleva un tema sin salir."}</p>
         </div></div>
         ${A.parejas.length ? `<h3 class="grupo">Temas que van juntos o que se excluyen</h3>
         <ul class="parejas">${A.parejas.slice(0, 6).map(parejaTxt).join("")}</ul>
@@ -733,14 +785,21 @@
       <details class="seccion" id="p2027">
         <summary><h2>${icono("estrella")}Orientación para 2027</h2><span class="sec-res">Probabilidad alta: ${prev.alta.slice(0, 4).map((f) => esc(nombreTema(a, f.t))).join(", ") || "ninguno"}</span></summary>
         ${P27.estructura ? `<div class="examen-2027"><h3>Cómo será el examen de 2027</h3><p>${esc(P27.estructura)}</p><p class="nota"><a href="${esc(P27.fuente)}" target="_blank" rel="noopener">Documento oficial de la UMU</a> (coordinación de septiembre de 2026).</p></div>` : ""}
-        <p class="nota">Probabilidad de que cada tema aparezca en el examen de junio de 2027. Cuenta más lo reciente (un examen pesa la mitad cada año y medio), el modelo nuevo de 2025–2026 pesa el doble y se tiene en cuenta si el tema cayó en la última convocatoria. Es una orientación estadística, no una predicción segura.${hayCompetencias ? " Aquí solo entran los contenidos: el tipo de pregunta (comentario, desarrollo, definiciones…) se ve en la lista de arriba." : ""}</p>
+        <p class="nota">Probabilidad de que cada tema aparezca en el examen de junio de 2027. Cuenta más lo reciente (un examen pesa la mitad cada año y medio), el modelo nuevo de 2025–2026 pesa el doble y se tiene en cuenta si el tema cayó en la última convocatoria.${A.cfgPrev && A.cfgPrev.estructura ? " Además se tiene en cuenta la estructura del examen: cuántas preguntas trae de cada bloque y qué temas suelen llevar esas preguntas." : ""} Es una orientación estadística, no una predicción segura.${hayCompetencias ? " Aquí solo entran los contenidos: el tipo de pregunta (comentario, desarrollo, definiciones…) se ve en la lista de arriba." : ""}</p>
         <div class="prevision">
           ${[["alta", "Probabilidad alta"], ["media", "Probabilidad media"], ["baja", "Probabilidad baja"]].map(([k, et]) => `
-            <div class="prev-col prev-${k}"><h3>${et}</h3><ol>${prev[k].map((f) => `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span>${pct(f.prevision)}</span>${P27.aviso[f.t] ? `<em>${esc(P27.aviso[f.t])}</em>` : ""}</li>`).join("") || "<li>Ninguno</li>"}</ol></div>`).join("")}
+            <div class="prev-col prev-${k}"><h3>${et}</h3><ol>${prev[k].map((f) => `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span>${pct(f.prevision)}</span>${fijos[f.t] ? `<em>${esc(fijos[f.t].motivo)}</em>` : ""}${P27.aviso[f.t] ? `<em>${esc(P27.aviso[f.t])}</em>` : ""}</li>`).join("") || "<li>Ninguno</li>"}</ol></div>`).join("")}
         </div>
         ${Object.keys(P27.fuera).length ? `<div class="fuera-2027"><h3>No entra en 2027</h3><p>${Object.entries(P27.fuera).map(([t, m]) => `<span title="${esc(m)}">${esc(nombreTema(a, t))}</span>`).join("")}</p><p class="nota">Según la documentación oficial de la UMU para 2027. No se cuentan en la previsión aunque hayan caído antes.</p></div>` : ""}
+        ${imp.length ? `<h3 class="grupo">Qué estudiar primero</h3>
+        <p class="nota">Puntos que se espera que aporte cada tema en 2027: la probabilidad de que caiga multiplicada por lo que valen las preguntas en las que suele aparecer en el formato actual (si es una pregunta optativa cuenta la mitad, porque puedes elegir la otra).</p>
+        <ol class="importancia">${imp.map((f) => `<li><a href="${B}/${a}/tema/${f.t}">${esc(nombreTema(a, f.t))}</a><span class="imp-barra"><span style="width:${Math.min(100, f.importancia / imp[0].importancia * 100)}%"></span></span><b>${f.importancia.toFixed(2).replace(".", ",")} pts</b><small>${pct(f.prevision)} × ${f.pts.toFixed(1).replace(".", ",")} pts</small></li>`).join("")}</ol>` : ""}
         <h3 class="grupo">¿Funciona?</h3>
-        <p class="nota">Se ha probado igual que si estuviéramos en el pasado: se ha «predicho» cada uno de los ${A.prueba.examenes} exámenes de 2021 a 2026 usando solo los anteriores, y se ha mirado qué cayó de verdad.</p>
+        <p class="nota">Se ha probado igual que si estuviéramos en el pasado: se ha «predicho» cada uno de los ${A.prueba.examenes} exámenes de ${A.prueba.desde} a ${A.ultAnio} usando solo los anteriores, y se ha mirado qué cayó de verdad.</p>
+        ${A.prueba.top[1] ? `<div class="memoria">
+          <div><b>${pct(A.prueba.top[0] / A.prueba.top[1])}</b><span>de los temas que la fórmula ponía arriba cayeron de verdad</span></div>
+          <div><b>${pct(A.prueba.topBase[0] / A.prueba.topBase[1])}</b><span>si se cuentan todos los años por igual, sin dar más peso a lo reciente</span></div>
+        </div>` : ""}
         <div class="memoria">
           <div><b>${acierto("alta")}</b><span>de los temas marcados con probabilidad alta cayeron</span></div>
           <div><b>${acierto("media")}</b><span>de los de probabilidad media</span></div>

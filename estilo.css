@@ -742,3 +742,12 @@ details.seccion[open] > summary .sec-res { display: none; }
 .imp-item > summary b { font-size: 1rem; }
 .imp-f { font-size: .95rem; color: var(--mate); margin-left: .3rem; }
 .imp-ej { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin-top: .5rem; font-size: .82rem; color: var(--tinta-suave); }
+
+/* Previsión: qué estudiar primero (29/11/2026) */
+.importancia { margin: .3rem 0 1rem; padding-left: 1.6rem; display: grid; gap: .3rem; }
+.importancia li { display: grid; grid-template-columns: minmax(9rem, 14rem) 1fr auto auto; align-items: center; gap: .6rem; }
+.importancia .imp-barra { height: .55rem; background: var(--linea-suave); border-radius: 999px; overflow: hidden; }
+.importancia .imp-barra span { display: block; height: 100%; background: var(--mar); border-radius: 999px; }
+.importancia b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.importancia small { color: var(--tinta-suave); white-space: nowrap; }
+@media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto; } .importancia .imp-barra, .importancia small { display: none; } }
