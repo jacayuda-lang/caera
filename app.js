@@ -324,6 +324,7 @@
         </div>
         <div class="hoja entra" id="hoja">${hoja(m)}</div>
       </section>
+      <div class="atajos-pau"><a class="atajo" href="${B}/pau">${icono("info")}<span><b>Cómo es la PAU</b><small>Fases, exámenes, fórmula de la nota y fechas de 2027</small></span></a><a class="atajo" href="${B}/calculadora">${icono("analisis")}<span><b>Calculadora de notas</b><small>Tu nota de acceso y de admisión en cada carrera de la UM</small></span></a></div>
       <div class="asignaturas">
         ${Object.entries(ASIG).map(([a, d]) => { const s = stats(a); const top = masRepetido(a); return `
           <a class="asig" href="${B}/${a}">
@@ -1013,12 +1014,197 @@
     $main.innerHTML = `<h1>No encuentro esa página</h1><p class="nota">Puede que el enlace esté mal escrito. <a href="#/">Volver a la portada</a></p>`;
   }
 
+  /* ---------- Cómo es la PAU (comprobado en el BOE y en la web de la UM, 29/11/2026) ---------- */
+  const BOE_PAU = "https://www.boe.es/buscar/act.php?id=BOE-A-2024-11858";
+  const UM_PAU = "https://www.um.es/web/estudios/acceso/estudiantes-bachillerato-y-ciclos-formativos";
+  const UM_POND = "https://www.um.es/web/estudios/utilidades/ponderaciones";
+  const art = (n) => `<a class="fuente-art" href="${BOE_PAU}" target="_blank" rel="noopener">RD 534/2024, art. ${n}</a>`;
+  function vistaPAU() {
+    $main.innerHTML = `
+      <div class="pau-info">
+        <p class="miga"><a href="${B}">${icono("casa")}PAU Región de Murcia</a></p>
+        <h1>Cómo es la PAU</h1>
+        <p class="entradilla">La prueba de acceso a la universidad (antes EBAU) tiene dos partes: una <strong>obligatoria</strong>, que da la nota de acceso, y otra <strong>voluntaria</strong>, para subir nota según la carrera. En Murcia la organiza la Universidad de Murcia.</p>
+        <p><a class="b-icono b-prim" href="${B}/calculadora">${icono("analisis")}<span>Calcula tu nota con la calculadora</span></a></p>
+
+        <div class="pau-fases">
+          <section class="pau-fase">
+            <h2>${icono("diana")}1. Fase de acceso <small>obligatoria</small></h2>
+            <p>Cuatro exámenes ${art("12.1")}:</p>
+            <ol>
+              <li>Lengua Castellana y Literatura II.</li>
+              <li>Historia de España <strong>o</strong> Historia de la Filosofía, a elegir.</li>
+              <li>Lengua Extranjera II: inglés, francés, alemán, italiano o portugués.</li>
+              <li>La materia obligatoria de tu modalidad ${art("12.2")}: Matemáticas II o Matemáticas Aplicadas a las CCSS II (Ciencias y Tecnología); Latín II o Matemáticas Aplicadas a las CCSS II (Humanidades y CCSS); Ciencias Generales (General); Dibujo Artístico II, Análisis Musical II o Artes Escénicas II (Artes).</li>
+            </ol>
+            <ul class="pau-datos">
+              <li>Cada examen dura <strong>90 minutos</strong>, con al menos 30 minutos de descanso entre uno y otro ${art("13.4")}.</li>
+              <li>Cada examen se puntúa de 0 a 10 con dos decimales. La nota de esta fase es la media de los cuatro y tiene que ser <strong>4 o más</strong> ${art("14")}.</li>
+            </ul>
+          </section>
+          <section class="pau-fase">
+            <h2>${icono("estrella")}2. Fase de admisión <small>voluntaria, para subir nota</small></h2>
+            <ul class="pau-datos">
+              <li>Puedes examinarte de <strong>hasta tres materias</strong> de 2.º de Bachillerato distintas de las de la fase de acceso, y además de una segunda lengua extranjera ${art("22.1")}.</li>
+              <li>Cada carrera da a cada materia un peso de <strong>0,1 o 0,2</strong>. Solo cuenta si sacas <strong>5 o más</strong> en esa materia, y se suman como mucho <strong>las dos que más te suban</strong> (<a class="fuente-art" href="${UM_POND}" target="_blank" rel="noopener">ponderaciones de la UM</a>; ${art("22.3")}).</li>
+              <li>En la UM la tabla de pesos incluye también materias de modalidad como Matemáticas II o Latín II, así que la materia de modalidad de la fase de acceso también puede sumar si tu carrera la pondera.</li>
+              <li>Estas notas valen el curso siguiente y los dos posteriores ${art("22.5")}.</li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="pau-formula">
+          <h2>${icono("analisis")}Cómo se calcula la nota</h2>
+          <div class="formula-caja">
+            <p><b>Nota de acceso</b> = 60 % de la media de Bachillerato + 40 % de la nota de la fase de acceso</p>
+            <p class="nota">Hay que llegar a <strong>5</strong> para aprobar. No caduca, y si repites la prueba para subir nota se queda la más alta ${art("15 y 16")}.</p>
+          </div>
+          <div class="formula-caja">
+            <p><b>Nota de admisión</b> = nota de acceso + (nota materia A × 0,1 o 0,2) + (nota materia B × 0,1 o 0,2)</p>
+            <p class="nota">Como máximo, 10 + 2 + 2 = <strong>14</strong>. Es la nota con la que se reparten las plazas de cada carrera.</p>
+          </div>
+        </section>
+
+        <section class="pau-formula">
+          <h2>${icono("examen")}Cómo son los exámenes</h2>
+          <ul class="pau-datos">
+            <li>Tienen <strong>diseño competencial</strong>: preguntas con situaciones y contextos reales ${art("13.1")}.</li>
+            <li>Al menos el <strong>70 %</strong> de la nota de cada examen sale de preguntas de respuesta abierta o semiabierta, no de tipo test ${art("13.6")}.</li>
+            <li>En las preguntas en las que hay que escribir un texto, al menos el <strong>10 %</strong> de la nota es por coherencia, cohesión, gramática y ortografía ${art("13.10")}.</li>
+            <li>Hay dos convocatorias cada año: ordinaria y extraordinaria ${art("16.1")}.</li>
+          </ul>
+        </section>
+
+        <section class="pau-formula">
+          <h2>${icono("reloj")}Fechas de la PAU 2027 en la Universidad de Murcia</h2>
+          <table class="tabla-fechas">
+            <thead><tr><th></th><th>Ordinaria (junio)</th><th>Extraordinaria (julio)</th></tr></thead>
+            <tbody>
+              <tr><th>Exámenes</th><td>1, 2 y 3 de junio</td><td>29 y 30 de junio y 1 de julio</td></tr>
+              <tr><th>Notas</th><td>8 de junio, 13:00 h</td><td>6 de julio, 15:00 h</td></tr>
+              <tr><th>Pedir revisión</th><td>del 8 al 11 de junio</td><td>del 6 al 9 de julio</td></tr>
+            </tbody>
+          </table>
+          <p class="nota">Tal como aparecen en el calendario «PAU 2027» de la <a href="${UM_PAU}" target="_blank" rel="noopener">web de la UM</a>. Confírmalas allí antes de la matrícula, porque pueden cambiar.</p>
+        </section>
+
+        <p class="nota fuentes">Fuentes: <a href="${BOE_PAU}" target="_blank" rel="noopener">Real Decreto 534/2024 (texto consolidado, BOE)</a>, <a href="${UM_PAU}" target="_blank" rel="noopener">página de la PAU de la UM</a> y <a href="${UM_POND}" target="_blank" rel="noopener">ponderaciones PAU 2027 de la UM</a>. Comprobado el 29 de noviembre de 2026.</p>
+      </div>`;
+  }
+
+  /* ---------- Calculadora de notas ---------- */
+  const IDIOMAS = ["Inglés", "Francés", "Alemán", "Italiano", "Portugués"];
+  const MODALIDAD = ["Matemáticas II", "Matemáticas Aplicadas a las CCSS II", "Latín II", "Ciencias Generales", "Dibujo Artístico II", "Análisis Musical II", "Artes Escénicas II"];
+  const CLAVE_CALC = "caera-calculadora";
+  function vistaCalculadora() {
+    $main.innerHTML = `<p class="nota">Cargando…</p>`;
+    if (!window.PONDERACIONES) {
+      const sc = document.createElement("script"); sc.src = `data/ponderaciones.js?v=${window.VERSION_DATOS || 1}`;
+      sc.onload = () => { if (location.hash.endsWith("/calculadora")) vistaCalculadora(); };
+      sc.onerror = () => { $main.innerHTML = `<p class="vacio-msg">No se han podido cargar las ponderaciones.</p>`; };
+      document.head.appendChild(sc); return;
+    }
+    const P = window.PONDERACIONES;
+    const grados = P.ramas.flatMap((r) => r.grados.map((g) => ({ ...g, rama: r.rama })));
+    const optMaterias = P.materias.filter((m) => m !== "Segunda lengua extranjera");
+    let E = {}; try { E = JSON.parse(localStorage.getItem(CLAVE_CALC) || "{}"); } catch (e) { E = {}; }
+    const v = (k, d = "") => esc(E[k] ?? d);
+    const sel = (id, ops, val, vacio) => `<select id="${id}">${vacio ? `<option value="">${vacio}</option>` : ""}${ops.map((o) => `<option${o === val ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+    const nota = (id) => `<input type="number" id="${id}" min="0" max="10" step="0.01" inputmode="decimal" placeholder="0–10" value="${v(id)}">`;
+    const n3 = (x) => x.toFixed(3).replace(".", ",");
+    $main.innerHTML = `
+      <div class="calc">
+        <p class="miga"><a href="${B}">${icono("casa")}PAU Región de Murcia</a> · <a href="${B}/pau">Cómo es la PAU</a></p>
+        <h1>Calculadora de notas</h1>
+        <p class="entradilla">Pon tus notas (reales o las que esperas) y te dice tu nota de acceso y tu nota de admisión en cada carrera de la Universidad de Murcia, con las ponderaciones oficiales de la PAU 2027.</p>
+        <div class="calc-rejilla">
+          <div class="calc-datos">
+            <section class="calc-paso">
+              <h2><span class="calc-n">1</span>Bachillerato <small>cuenta el 60 %</small></h2>
+              <label class="calc-fila"><span>Nota media de 1.º y 2.º de Bachillerato (sin Religión)</span>${nota("nmb")}</label>
+            </section>
+            <section class="calc-paso">
+              <h2><span class="calc-n">2</span>Fase de acceso <small>obligatoria · cuenta el 40 %</small></h2>
+              <label class="calc-fila"><span>Lengua Castellana y Literatura II</span>${nota("lengua")}</label>
+              <label class="calc-fila"><span>Lengua Extranjera II: ${sel("idioma", IDIOMAS, E.idioma || "Inglés")}</span>${nota("extranjera")}</label>
+              <label class="calc-fila"><span>${sel("historia", ["Historia de España", "Historia de la Filosofía"], E.historia || "Historia de España")}</span>${nota("hist")}</label>
+              <label class="calc-fila"><span>Materia de modalidad: ${sel("modalidad", MODALIDAD, E.modalidad || "Matemáticas II")}</span>${nota("mod")}</label>
+            </section>
+            <section class="calc-paso">
+              <h2><span class="calc-n">3</span>Fase de admisión <small>voluntaria · para subir nota</small></h2>
+              <p class="nota">Hasta tres materias más y, si quieres, una segunda lengua extranjera.</p>
+              ${[1, 2, 3].map((i) => `<label class="calc-fila"><span>Optativa ${i}: ${sel("om" + i, optMaterias, E["om" + i] || "", "— elige materia —")}</span>${nota("on" + i)}</label>`).join("")}
+              <label class="calc-fila"><span>Segunda lengua extranjera</span>${nota("l2")}</label>
+            </section>
+            <section class="calc-paso">
+              <h2><span class="calc-n">4</span>Carrera</h2>
+              <label class="calc-fila calc-grado"><span>Grado de la Universidad de Murcia</span><select id="grado">${P.ramas.map((r) => `<optgroup label="${esc(r.rama)}">${r.grados.map((g) => `<option${g.nombre === E.grado ? " selected" : ""}>${esc(g.nombre)}</option>`).join("")}</optgroup>`).join("")}</select></label>
+            </section>
+            <button type="button" class="b-mini" id="calc-borrar">${icono("repasar")}Borrar mis notas</button>
+          </div>
+          <div class="calc-resultado" id="calc-res" aria-live="polite"></div>
+        </div>
+        <details class="calc-todos" id="calc-todos"><summary>${icono("sig", "chev")}Tu nota de admisión en todas las carreras de la UM</summary><div id="calc-lista"></div></details>
+        <p class="nota fuentes">Cálculo según el <a href="${BOE_PAU}" target="_blank" rel="noopener">Real Decreto 534/2024</a> (arts. 14, 15 y 22) y la <a href="${esc(P.fuente)}" target="_blank" rel="noopener">tabla de ponderaciones PAU 2027 de la Universidad de Murcia</a>. Es una ayuda orientativa: la nota oficial es la que publica la UM. Tus notas se guardan solo en este navegador.</p>
+      </div>`;
+    const $ = (id) => document.getElementById(id);
+    const num = (id) => { const x = parseFloat(String($(id).value).replace(",", ".")); return isNaN(x) ? null : Math.max(0, Math.min(10, x)); };
+    const pesosDe = (g) => grados.find((x) => x.nombre === g) || grados[0];
+    function calcular() {
+      // guardar
+      ["nmb", "lengua", "extranjera", "hist", "mod", "on1", "on2", "on3", "l2", "idioma", "historia", "modalidad", "om1", "om2", "om3", "grado"].forEach((k) => (E[k] = $(k).value));
+      try { localStorage.setItem(CLAVE_CALC, JSON.stringify(E)); } catch (e) {}
+      const nmb = num("nmb"), fa = ["lengua", "extranjera", "hist", "mod"].map(num);
+      const faCompleta = fa.every((x) => x != null);
+      const mediaFA = faCompleta ? Math.round(fa.reduce((s, x) => s + x, 0) / 4 * 1000) / 1000 : null;
+      const acceso = nmb != null && mediaFA != null ? Math.round((0.6 * nmb + 0.4 * mediaFA) * 1000) / 1000 : null;
+      // materias que pueden ponderar: la de modalidad, las optativas y la segunda lengua
+      const cand = [];
+      if (num("mod") != null) cand.push([$("modalidad").value, num("mod"), "fase de acceso"]);
+      [1, 2, 3].forEach((i) => { if ($("om" + i).value && num("on" + i) != null) cand.push([$("om" + i).value, num("on" + i), "optativa " + i]); });
+      if (num("l2") != null) cand.push(["Segunda lengua extranjera", num("l2"), "segunda lengua"]);
+      const repetidas = cand.map((c) => c[0]).filter((m, i, a) => a.indexOf(m) !== i);
+      const admision = (g) => {
+        const filas = cand.map(([m, n, origen]) => { const w = g.pesos[m] || 0; return { m, n, origen, w, aporta: n >= 5 && w ? n * w : 0, motivo: !w ? "no pondera en este grado" : n < 5 ? "menos de 5: no cuenta" : "" }; });
+        // dos materias distintas que más suban
+        const usadas = new Set(); const mejores = filas.filter((f) => f.aporta > 0).sort((x, y) => y.aporta - x.aporta).filter((f) => !usadas.has(f.m) && usadas.add(f.m)).slice(0, 2);
+        mejores.forEach((f) => (f.cuenta = true));
+        const suma = mejores.reduce((s, f) => s + f.aporta, 0);
+        return { filas, suma, total: acceso != null ? Math.round((acceso + suma) * 1000) / 1000 : null };
+      };
+      const g = pesosDe($("grado").value), A = admision(g);
+      const aviso = [];
+      if (mediaFA != null && mediaFA < 4) aviso.push(`La media de la fase de acceso es ${n3(mediaFA)}: hace falta un 4 como mínimo para que cuente.`);
+      if (acceso != null && acceso < 5) aviso.push(`La nota de acceso es ${n3(acceso)}: hace falta un 5 para aprobar la PAU.`);
+      if (repetidas.length) aviso.push(`Has puesto dos veces ${esc(repetidas[0])}: solo cuenta una vez.`);
+      const ok = acceso != null && acceso >= 5 && mediaFA >= 4;
+      $("calc-res").innerHTML = `
+        <div class="calc-total">
+          <div><span>Nota de acceso</span><b>${acceso != null ? n3(acceso) : "—"}</b><small>${nmb != null && mediaFA != null ? `60 % de ${n3(nmb)} + 40 % de ${n3(mediaFA)}` : "Rellena Bachillerato y los cuatro exámenes de la fase de acceso"}</small></div>
+          <div class="calc-adm"><span>Nota de admisión en ${esc(g.nombre)}</span><b>${A.total != null && ok ? n3(A.total) : "—"}</b><small>sobre 14 · acceso + ${n3(A.suma)} de ponderaciones</small></div>
+        </div>
+        ${aviso.length ? `<div class="calc-aviso">${icono("info")}<div>${aviso.map((x) => `<p>${x}</p>`).join("")}</div></div>` : ""}
+        <h3 class="grupo">Qué te sube en ${esc(g.nombre)}</h3>
+        ${A.filas.length ? `<table class="calc-tabla"><thead><tr><th>Materia</th><th>Nota</th><th>Peso</th><th>Suma</th></tr></thead><tbody>
+          ${A.filas.map((f) => `<tr class="${f.cuenta ? "cuenta" : ""}"><td>${esc(f.m)}<small>${esc(f.origen)}${f.motivo ? " · " + f.motivo : f.cuenta ? " · cuenta" : " · no entra entre las dos mejores"}</small></td><td>${n3(f.n).replace(/0$/, "")}</td><td>${f.w ? String(f.w).replace(".", ",") : "—"}</td><td>${f.aporta ? "+" + n3(f.aporta) : "0"}</td></tr>`).join("")}
+        </tbody></table>` : `<p class="nota">Pon la nota de la materia de modalidad o de alguna optativa para ver lo que suma.</p>`}
+        <p class="nota">Materias que pesan 0,2 en ${esc(g.nombre)}: ${Object.entries(g.pesos).filter(([, w]) => w === 0.2).map(([m]) => esc(m)).join(", ") || "ninguna"}.</p>`;
+      // todas las carreras
+      const lista = grados.map((x) => ({ x, t: admision(x).total })).sort((p, q) => (q.t ?? 0) - (p.t ?? 0));
+      $("calc-lista").innerHTML = ok ? `<ol class="calc-lista">${lista.map(({ x, t }) => `<li><span>${esc(x.nombre)}<small>${esc(x.rama)}</small></span><b>${n3(t)}</b></li>`).join("")}</ol>` : `<p class="nota">Completa la fase de acceso para ver la lista.</p>`;
+    }
+    $main.querySelectorAll(".calc input, .calc select").forEach((el) => el.addEventListener("input", calcular));
+    $("calc-borrar").addEventListener("click", () => { localStorage.removeItem(CLAVE_CALC); E = {}; vistaCalculadora(); });
+    calcular();
+  }
+
   /* ---------- rutas ---------- */
   const CORTO = { "matematicas-ii": "Matemáticas II", quimica: "Química", "historia-filosofia": "Filosofía", "historia-espana": "Historia", lengua: "Lengua", ingles: "Inglés", biologia: "Biología" };
   function pintarRail() {
     const rail = document.querySelector(".rail-asig"); if (!rail) return;
     rail.innerHTML = Object.keys(ASIG).map((a) => { const s = stats(a);
-      return `<a href="${B}/${a}" data-asig="${a}" title="${esc(ASIG[a].nombre)}">${icono(a)}<span class="r-nom">${esc(CORTO[a] || ASIG[a].nombre)}</span><span class="r-bar" title="Resueltos ${s.resueltos}/${s.ejercicios}"><i style="width:${(100 * s.resueltos / Math.max(1, s.ejercicios)).toFixed(0)}%"></i></span></a>`; }).join("");
+      return `<a href="${B}/${a}" data-asig="${a}" title="${esc(ASIG[a].nombre)}">${icono(a)}<span class="r-nom">${esc(CORTO[a] || ASIG[a].nombre)}</span><span class="r-bar" title="Resueltos ${s.resueltos}/${s.ejercicios}"><i style="width:${(100 * s.resueltos / Math.max(1, s.ejercicios)).toFixed(0)}%"></i></span></a>`; }).join("")
+      + `<span class="r-sep" aria-hidden="true"></span><a href="${B}/pau" data-asig="pau" title="Cómo es la PAU">${icono("info")}<span class="r-nom">Cómo es la PAU</span></a><a href="${B}/calculadora" data-asig="calculadora" title="Calculadora de notas">${icono("analisis")}<span class="r-nom">Calculadora</span></a>`;
     const actual = (location.hash.split("/")[2] || "");
     rail.querySelectorAll("a").forEach((x) => x.classList.toggle("activa", x.dataset.asig === actual));
   }
@@ -1045,6 +1231,8 @@
     else if (otra) vistaProximamente(com);
     else if (com !== COM) vistaNoEncontrado();
     else if (!a) vistaPortada();
+    else if (a === "pau") vistaPAU();
+    else if (a === "calculadora") vistaCalculadora();
     else if (!ASIG[a]) vistaNoEncontrado();
     else if (!p1) vistaAsignatura(a);
     else if (p1 === "analisis") vistaAnalisis(a);

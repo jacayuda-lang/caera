@@ -775,3 +775,70 @@ details.seccion[open] > summary .sec-res { display: none; }
 @media (max-width: 40rem) { .importancia li { grid-template-columns: 1fr auto auto; } .importancia li small { grid-column: 1 / -1; } }
 .rk-reparto { display: flex; gap: .5rem; align-items: flex-start; margin: .2rem 0 .9rem; padding: .55rem .8rem; background: #F2F6FA; border-left: 3px solid var(--mar); border-radius: 0 var(--radio) var(--radio) 0; }
 .rk-reparto .ico { flex: none; margin-top: .2rem; color: var(--mar); }
+
+/* =====================================================================
+   CÓMO ES LA PAU y CALCULADORA DE NOTAS (29/11/2026)
+   ===================================================================== */
+.rail-asig .r-sep { display: block; height: 1px; background: var(--linea); margin: .5rem .4rem; }
+.atajos-pau { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: .7rem; margin: 0 0 1.2rem; }
+.atajo { display: flex; gap: .7rem; align-items: center; padding: .8rem 1rem; background: var(--blanco); border: 1px solid var(--linea); border-left: 4px solid var(--mar); border-radius: var(--radio); text-decoration: none; color: var(--tinta); }
+.atajo:hover { border-color: var(--mar); }
+.atajo .ico { width: 1.6rem; height: 1.6rem; color: var(--mar); flex: none; }
+.atajo b { display: block; font-size: 1.05rem; }
+.atajo small { color: var(--tinta-suave); }
+.pau-info, .calc { max-width: 72rem; }
+.pau-info h2, .calc h2 { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+.pau-info h2 small, .calc h2 small { font-weight: 400; font-size: .85rem; color: var(--tinta-suave); }
+.pau-fases { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 1rem; margin: 1rem 0; }
+.pau-fase, .pau-formula { background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); padding: .9rem 1.1rem; margin: 0 0 1rem; }
+.pau-fase h2, .pau-formula h2 { margin-top: 0; font-size: 1.2rem; }
+.pau-datos li, .pau-fase ol li { margin: .35rem 0; }
+.fuente-art { font-size: .78rem; white-space: nowrap; color: var(--tinta-suave); }
+.formula-caja { background: #F2F6FA; border-left: 3px solid var(--mar); padding: .55rem .9rem; margin: .5rem 0; border-radius: 0 var(--radio) var(--radio) 0; }
+.formula-caja p { margin: .2rem 0; }
+.tabla-fechas { border-collapse: collapse; width: 100%; max-width: 40rem; }
+.tabla-fechas th, .tabla-fechas td { border-bottom: 1px solid var(--linea-suave); padding: .35rem .5rem; text-align: left; }
+.b-prim { background: var(--mar) !important; color: #fff !important; border-color: var(--mar) !important; }
+.b-prim .ico { color: #fff; }
+.calc-rejilla { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; }
+@media (max-width: 56rem) { .calc-rejilla { grid-template-columns: 1fr; } }
+.calc-paso { background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); padding: .7rem 1rem .8rem; margin: 0 0 .8rem; }
+.calc-paso h2 { font-size: 1.08rem; margin: 0 0 .5rem; }
+.calc-n { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--mar); color: #fff; font-size: .9rem; }
+.calc-fila { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .3rem 0; border-bottom: 1px solid var(--linea-suave); }
+.calc-fila:last-child { border-bottom: 0; }
+.calc-fila > span { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.calc input[type=number] { width: 5.5rem; font: inherit; padding: .3rem .45rem; border: 1px solid var(--linea); border-radius: 6px; text-align: right; }
+.calc select { font: inherit; padding: .25rem .35rem; border: 1px solid var(--linea); border-radius: 6px; max-width: 100%; background: #fff; }
+.calc-grado select { width: 100%; }
+.calc-grado { flex-direction: column; align-items: stretch; }
+.calc input:focus, .calc select:focus { outline: 2px solid var(--mar); outline-offset: 1px; }
+.calc-resultado { position: sticky; top: 1rem; background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); padding: 1rem 1.1rem; }
+.calc-total { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+.calc-total > div { background: #F2F6FA; border-radius: var(--radio); padding: .7rem .8rem; display: flex; flex-direction: column; }
+.calc-total span { font-size: .85rem; color: var(--tinta-suave); }
+.calc-total b { font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--mar); line-height: 1.2; }
+.calc-total .calc-adm { background: var(--mar); }
+.calc-total .calc-adm span, .calc-total .calc-adm small { color: #D7E4EE; }
+.calc-total .calc-adm b { color: #fff; }
+.calc-total small { font-size: .78rem; color: var(--tinta-suave); }
+.calc-aviso { display: flex; gap: .5rem; margin: .8rem 0 0; padding: .5rem .7rem; background: #FBEDEC; border-left: 3px solid var(--pimenton); border-radius: 0 var(--radio) var(--radio) 0; }
+.calc-aviso p { margin: .1rem 0; }
+.calc-tabla { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.calc-tabla th, .calc-tabla td { padding: .35rem .4rem; border-bottom: 1px solid var(--linea-suave); text-align: right; }
+.calc-tabla th:first-child, .calc-tabla td:first-child { text-align: left; }
+.calc-tabla td small { display: block; font-size: .75rem; color: var(--tinta-suave); }
+.calc-tabla tr.cuenta td { background: #EEF6EC; font-weight: 600; }
+.calc-todos { margin: 1.2rem 0; background: var(--blanco); border: 1px solid var(--linea); border-radius: var(--radio); }
+.calc-todos > summary { display: flex; align-items: center; gap: .4rem; padding: .6rem 1rem; font-weight: 700; color: var(--mar); }
+.calc-lista { columns: 2 22rem; column-gap: 2rem; margin: 0; padding: .3rem 1rem .8rem 2.6rem; }
+.calc-lista li { break-inside: avoid; padding: .2rem 0; border-bottom: 1px solid var(--linea-suave); }
+.calc-lista li { display: list-item; }
+.calc-lista li span { display: inline-block; width: calc(100% - 4.5rem); }
+.calc-lista li small { display: block; font-size: .72rem; color: var(--tinta-suave); }
+.calc-lista li b { float: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 56rem) { .calc-rejilla { grid-template-columns: minmax(0, 1fr); } }
+.calc-fila > span { min-width: 0; }
+.calc-fila select { min-width: 0; width: 100%; max-width: 17rem; }
+.calc-resultado { position: static; }
+@media (min-width: 56rem) { .calc-resultado { position: sticky; } }
